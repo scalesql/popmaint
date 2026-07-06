@@ -169,6 +169,9 @@ out:
 			return
 		}
 	}
+	if count976 > 0 {
+		log.Debug("getblocking: error_976_count=%d", count976)
+	}
 	mon.ch <- Result{Err: nil, Success: true, Source: "monitor"}
 }
 
