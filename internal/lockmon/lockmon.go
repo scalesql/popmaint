@@ -120,6 +120,7 @@ func ExecMonitor(ctx context.Context, log ExecLogger, host string, stmt string, 
 }
 
 func (mon *monitor) runMonitor(ctx context.Context, pool *sql.DB, blocking, blocked time.Duration, log ExecLogger) {
+	var countTotal = 0
 	var count976 = 0
 	if pool == nil {
 		log.Error("runmonitor: pool is nil")
@@ -134,6 +135,7 @@ out:
 		case <-ctx.Done():
 			break out // there is a send down below
 		case <-ticker.C:
+			countTotal++
 			sessions, err := getBlocking(ctx, pool, mon.spid, blocking, blocked)
 			if err != nil {
 				if errors.Is(err, context.Canceled) {
@@ -170,7 +172,7 @@ out:
 		}
 	}
 	if count976 > 0 {
-		log.Debug("getblocking: error_976_count=%d", count976)
+		log.Debug("getblocking: total=%d  error_976=%d", countTotal, count976)
 	}
 	mon.ch <- Result{Err: nil, Success: true, Source: "monitor"}
 }
