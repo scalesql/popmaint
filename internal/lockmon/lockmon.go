@@ -171,8 +171,10 @@ out:
 			return
 		}
 	}
+
 	if count976 > 0 {
-		log.Debug("getblocking: total=%d  error_976=%d", countTotal, count976)
+		msg := fmt.Sprintf("getblocking: poll_count=%d  error_976_count=%d", countTotal, count976)
+		log.Debug(msg, "poll_count", countTotal, "error_976_count", count976)
 	}
 	mon.ch <- Result{Err: nil, Success: true, Source: "monitor"}
 }
