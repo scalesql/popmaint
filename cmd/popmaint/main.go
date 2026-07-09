@@ -27,6 +27,7 @@ func main() {
 		fmt.Println(err.Error())
 		exit(1)
 	}
+	
 	flag.BoolVar(&cmdLine.NoExec, "noexec", false, "do not execute the DBCC (display only)")
 	flag.BoolVar(&cmdLine.Dev, "dev", false, "enable DEV settings")
 	flag.BoolVar(&version, "version", false, "print the version and exit")
@@ -45,7 +46,7 @@ func main() {
 	}
 
 	if help {
-		fmt.Println("usage: popmaint.exe [flags] <plan>")
+		fmt.Println("usage: popmaint.exe [flags] plan")
 		flag.PrintDefaults()
 		return
 	}
@@ -64,8 +65,9 @@ func main() {
 		return
 	}
 
-	if len(flag.Args()) == 0 {
-		fmt.Println("usage: popmaint.exe [flags] <plan>")
+	if len(flag.Args()) != 1 {
+		fmt.Println("usage: popmaint.exe [flags] plan")
+		fmt.Println("usage: flags must come before the plan")
 		fmt.Println("FATAL: plan is required")
 		exit(1)
 	}
