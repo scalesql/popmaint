@@ -1,6 +1,7 @@
 package config
 
 import (
+	"bytes"
 	"errors"
 	"os"
 
@@ -37,11 +38,19 @@ func ReadConfig(getenv func(string) string) (AppConfig, error) {
 	if err != nil {
 		return AppConfig{}, err
 	}
+
 	appconfig := AppConfig{}
-	err = toml.Unmarshal(bb, &appconfig)
+	decoder := toml.NewDecoder(bytes.NewReader(bb))
+	decoder.DisallowUnknownFields()
+	err = decoder.Decode(&appconfig)
 	if err != nil {
+		var details *toml.StrictMissingError
+		if errors.As(err, &details) {
+			return AppConfig{}, errors.New(details.String())
+		}
 		return AppConfig{}, err
 	}
+
 	err = appconfig.setlogsettings()
 	if err != nil {
 		return AppConfig{}, err

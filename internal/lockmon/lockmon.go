@@ -44,11 +44,29 @@ type monitor struct {
 	ch      chan Result
 }
 
+// Options is used to control the behavior of the ExecMonitor
+type Options struct {
+	StatementTimeout time.Duration
+	BlockingTimeout  time.Duration
+	BlockedTimeout   time.Duration
+	IgnoreError976   bool
+}
+
+// DefaultOptions returns sane defaults for the ExecMonitor
+func DefaultOptions() Options {
+	return Options{
+		StatementTimeout: 0,
+		BlockingTimeout:  time.Second,
+		BlockedTimeout:   5 * time.Second,
+		IgnoreError976:   false,
+	}
+}
+
 // ExecMonitor runs a SQL statement and watches to see if it is blocking anything.  If so, it kills it.
 // This will log any errors in the SQL that runs.
 // It will return blocking errors, or errors detecting blocking.
 // It will also set a flag that it encountered an error.
-func ExecMonitor(ctx context.Context, log ExecLogger, host string, stmt string, timeout, blocking, blocked time.Duration) Result {
+func ExecMonitor(ctx context.Context, log ExecLogger, host string, stmt string, options Options) Result {
 
 	// setupt the two connection pools
 	workpool, err := mssqlz.PoolWithSuffix(host, "master", "worker")
@@ -101,12 +119,12 @@ func ExecMonitor(ctx context.Context, log ExecLogger, host string, stmt string, 
 		server:  server,
 		log:     log,
 		spid:    spid,
-		timeout: timeout,
+		timeout: options.StatementTimeout,
 		ch:      ch,
 	}
 
 	go mon.runStmt(ctx, conn, stmt, log)
-	go mon.runMonitor(ctx, monpool, blocking, blocked, log)
+	go mon.runMonitor(ctx, monpool, log, options)
 
 	// get the first result. this is all we really care about
 	// this will be the blocking monitor or the actual SQL result
@@ -119,7 +137,7 @@ func ExecMonitor(ctx context.Context, log ExecLogger, host string, stmt string, 
 	return results
 }
 
-func (mon *monitor) runMonitor(ctx context.Context, pool *sql.DB, blocking, blocked time.Duration, log ExecLogger) {
+func (mon *monitor) runMonitor(ctx context.Context, pool *sql.DB, log ExecLogger, options Options) {
 	var countTotal = 0
 	var count976 = 0
 	if pool == nil {
@@ -136,7 +154,7 @@ out:
 			break out // there is a send down below
 		case <-ticker.C:
 			countTotal++
-			sessions, err := getBlocking(ctx, pool, mon.spid, blocking, blocked)
+			sessions, err := getBlocking(ctx, pool, mon.spid, options.BlockingTimeout, options.BlockedTimeout)
 			if err != nil {
 				if errors.Is(err, context.Canceled) {
 					// if the context is canceled, send a message on the channel so we don't block
@@ -147,14 +165,19 @@ out:
 				// https://github.com/scalesql/popmaint/issues/7
 				var sqlErr mssql.Error
 				if errors.As(err, &sqlErr) { // if this is a SQL Server error
+					// if 976 and we are ignoring those, increase the count and continue
+					// we will log the count at a DEBUG level later on
+					if sqlErr.Number == 976 && options.IgnoreError976 {
+						count976++
+						continue
+					}
 					// log the raw error
 					// Msg 2732, Level 16, State 1, Line 1 Error number 976 is invalid. The number must be from 13000 through 2147483647 and it cannot be 50000.
 					msg := "getblocking: " + fmterror(sqlErr)
 					log.Error(msg, "error_number", sqlErr.Number, "error_state", sqlErr.State, "error_level", sqlErr.Class, "error_message", sqlErr.Message)
 
 					if sqlErr.Number == 976 {
-						count976++
-						if count976 < 10 { // if 976 and < 10, just keep polling
+						if count976 <= 10 { // if 976 and < 10, just keep polling
 							continue
 						}
 					}
@@ -182,8 +205,8 @@ out:
 	}
 
 	if count976 > 0 {
-		msg := fmt.Sprintf("getblocking: poll_count=%d  poll_error_976_count=%d", countTotal, count976)
-		log.Debug(msg, "poll_count", countTotal, "poll_error_976_count", count976)
+		msg := fmt.Sprintf("getblocking: poll_count=%d  poll_count_error_976=%d", countTotal, count976)
+		log.Debug(msg, "poll_count", countTotal, "poll_count_error_976", count976)
 	}
 	mon.ch <- Result{Err: nil, Success: true, Source: "monitor"}
 }

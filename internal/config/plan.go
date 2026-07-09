@@ -17,6 +17,7 @@ type Plan struct {
 	MaxDopCores         int      `toml:"maxdop_cores"`
 	MaxDopPercent       int      `toml:"maxdop_percent"`
 	MaxDopPercentMaxDop int      `toml:"maxdop_percent_maxdop"`
+	IgnoreError976      bool     `toml:"ignore_error_976"`
 	Log                 struct {
 		Level string `toml:"level"`
 	} `toml:"log"`
@@ -86,6 +87,10 @@ func ReadPlan(name string, getenv func(string) string) (Plan, error) {
 	d.DisallowUnknownFields()
 	err = d.Decode(&plan)
 	if err != nil {
+		var details *toml.StrictMissingError
+		if errors.As(err, &details) {
+			return plan, errors.New(details.String())
+		}
 		return plan, err
 	}
 

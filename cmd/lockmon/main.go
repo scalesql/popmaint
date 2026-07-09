@@ -4,7 +4,6 @@ import (
 	"context"
 	"log/slog"
 	"os"
-	"time"
 
 	"github.com/scalesql/popmaint/internal/lockmon"
 )
@@ -23,7 +22,7 @@ func main() {
 	}
 
 	// lockmon.TraceLogging = true // enable tracing
-	r := lockmon.ExecMonitor(ctx, log, server, stmt, time.Duration(0), time.Duration(0), time.Duration(0))
+	r := lockmon.ExecMonitor(ctx, log, server, stmt, lockmon.DefaultOptions())
 	if r.Err != nil {
 		log.Error(r.Err.Error())
 		return

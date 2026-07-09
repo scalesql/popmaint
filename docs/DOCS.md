@@ -61,7 +61,9 @@ servers = [
 
 maxdop_cores = 2
 maxdop_percent = 50
-maxdop_percent_maxdop = 0 
+maxdop_percent_maxdop = 0
+
+ignore_error_976 = false
 
 [log]
 # level = "debug"
@@ -142,6 +144,12 @@ SQL Server Agent Job
     * PopMaint will exit with a non-zero status on error.  This can be tested with `popmaint.exe -exit 1`
     * `popmaint.exe -version` will print the version and exit.  If the service account, doesn't have a home folder yet, this will show an error.  This can be ignored.
 
+Notes
+-----------------------------------------------------------------
+* SQL Server has a race condition bug that occasionally generates an error 976 while querying `sys.dm_exec_requests` on non-readable secondaries.  This surfaces as an error when monitoring for blocking.
+    * By default, we ignore up to 10 of these errors
+    * The `ignore_error_976` plan setting can be used to ignore them completely
+    * It will still log a count of these errors at the DEBUG level 
 
 Basic Logging (JSON)
 ------------------------------------------------------------------

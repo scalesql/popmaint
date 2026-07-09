@@ -31,8 +31,14 @@ func CheckDB(ctx context.Context, logger lockmon.ExecLogger, host string, db mss
 	logger.Debug(stmt, "server", db.ServerName, "database", db.DatabaseName)
 
 	if !noexec {
-		result := lockmon.ExecMonitor(ctx, logger, host, stmt, time.Duration(plan.CheckDB.StatementTimeout),
-			time.Duration(plan.CheckDB.BlockingTimeout), time.Duration(plan.CheckDB.BlockedTimeout))
+		options := lockmon.Options{
+			StatementTimeout: time.Duration(plan.CheckDB.StatementTimeout),
+			BlockingTimeout:  time.Duration(plan.CheckDB.BlockingTimeout),
+			BlockedTimeout:   time.Duration(plan.CheckDB.BlockedTimeout),
+			IgnoreError976:   plan.IgnoreError976,
+		}
+
+		result := lockmon.ExecMonitor(ctx, logger, host, stmt, options)
 		if result.Sessions != nil {
 			if len(result.Sessions) > 0 {
 				for _, s := range result.Sessions {

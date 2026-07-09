@@ -18,7 +18,7 @@ import (
 func TestNilSQL(t *testing.T) {
 	assert := assert.New(t)
 	//pool := sql.DB{}
-	r := ExecMonitor(context.Background(), nil, "", "", time.Duration(0), time.Duration(0), time.Duration(0))
+	r := ExecMonitor(context.Background(), nil, "", "", DefaultOptions())
 	assert.Error(r.Err)
 }
 
@@ -81,12 +81,16 @@ func TestBlocking(t *testing.T) {
 			wg.Done()
 		}(pool, &wg)
 		time.Sleep(500 * time.Millisecond)
+
+		options := Options{
+			BlockingTimeout: time.Duration(10 * time.Second),
+			BlockedTimeout:  time.Duration(2 * time.Second),
+		}
 		result := ExecMonitor(context.Background(), consoleWriter{}, fqdn, `
 		WHILE @@TRANCOUNT > 0 ROLLBACK TRAN ;
 		BEGIN TRAN 
 			SELECT * FROM tempdb.dbo.popmaint_lockmon_test WITH(UPDLOCK, TABLOCK);
-		ROLLBACK TRAN `,
-			time.Duration(0), time.Duration(10*time.Second), time.Duration(2*time.Second))
+		ROLLBACK TRAN `, options)
 		assert.Error(result.Err)
 		assert.True(errors.Is(result.Err, ErrBlocking))
 		assert.Equal(1, len(result.Sessions))
@@ -115,6 +119,11 @@ func TestBlocking(t *testing.T) {
 
 		}(pool, &wg)
 		time.Sleep(500 * time.Millisecond)
+
+		options := Options{
+			BlockingTimeout: time.Duration(4 * time.Second),
+			BlockedTimeout:  time.Duration(10 * time.Second),
+		}
 		result := ExecMonitor(context.Background(), consoleWriter{}, fqdn, `
 		-- This TRAN should run first because of the WAITFOR above
 		SET XACT_ABORT ON; -- This is required to make this work
@@ -122,8 +131,7 @@ func TestBlocking(t *testing.T) {
 		BEGIN TRAN 
 			SELECT TOP 2 * FROM tempdb.dbo.popmaint_lockmon_test WITH(UPDLOCK, TABLOCK);
 			WAITFOR DELAY '00:00:10'; -- simulate running for a long time
-		ROLLBACK TRAN `,
-			time.Duration(0), time.Duration(4*time.Second), time.Duration(10*time.Second))
+		ROLLBACK TRAN `, options)
 		assert.Error(result.Err)
 		assert.True(errors.Is(result.Err, ErrBlocking))
 		assert.Equal(1, len(result.Sessions))
@@ -152,13 +160,17 @@ func TestBlocking(t *testing.T) {
 `)
 		}(pool)
 		time.Sleep(500 * time.Millisecond) // sometimes the second statement runs first
+
 		// run against the transaction with a 10 second blocked timeout
+		options := Options{
+			BlockingTimeout: time.Duration(10 * time.Second),
+			BlockedTimeout:  time.Duration(10 * time.Second),
+		}
 		result := ExecMonitor(context.Background(), consoleWriter{}, fqdn, `
 		WHILE @@TRANCOUNT > 0 ROLLBACK TRAN ;
 		BEGIN TRAN 
 			SELECT 2 FROM tempdb.dbo.popmaint_lockmon_test WITH(UPDLOCK, TABLOCK);
-		ROLLBACK TRAN `,
-			time.Duration(0), time.Duration(10*time.Second), time.Duration(10*time.Second))
+		ROLLBACK TRAN `, options)
 		assert.NoError(result.Err)
 		assert.False(errors.Is(result.Err, ErrBlocking))
 		assert.Equal(0, len(result.Sessions))
