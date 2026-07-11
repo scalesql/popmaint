@@ -139,7 +139,7 @@ func (px *PX) logConsole(now time.Time, level LogLevel, msg string) {
 		}
 	}
 	out += "\n"
-	line := fmt.Sprintf("%s %s", now.Format("15:04:05"), out)
+	line := fmt.Sprintf("%s %s", now.Format("15:04:05 MST"), out)
 	px.console.Write([]byte(line))
 }
 
