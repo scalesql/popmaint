@@ -164,27 +164,28 @@ out:
 				// check for error 976, if there are less than 10, keep going
 				// https://github.com/scalesql/popmaint/issues/7
 				var sqlErr mssql.Error
-				if errors.As(err, &sqlErr) { // if this is a SQL Server error
+				if errors.As(err, &sqlErr) { // SQL Server error
 					// if 976 and we are ignoring those, increase the count and continue
 					// we will log the count at a DEBUG level later on
 					if sqlErr.Number == 976 && options.IgnoreError976 {
 						count976++
 						continue
 					}
-					// log the raw error
-					// Msg 2732, Level 16, State 1, Line 1 Error number 976 is invalid. The number must be from 13000 through 2147483647 and it cannot be 50000.
-					msg := "getblocking: " + fmterror(sqlErr)
-					log.Error(msg, "error_number", sqlErr.Number, "error_state", sqlErr.State, "error_level", sqlErr.Class, "error_message", sqlErr.Message)
 
 					if sqlErr.Number == 976 {
-						if count976 <= 10 { // if 976 and < 10, just keep polling
+						if count976 <= 20 { // if 976 and < 10, just keep polling
 							continue
+						} else {
+							// log the raw error
+							msg := "getblocking: " + fmterror(sqlErr)
+							args := []any{"error_number", sqlErr.Number, "error_state", sqlErr.State, "error_level", sqlErr.Class, "error_message", sqlErr.Message}
+							log.Debug(msg, args...)
 						}
 					}
 				} else { // non-SQL error diagnostic logging
 					errtype := fmt.Sprintf("%T", err)
-					msg := fmt.Sprintf("err: %s (%s)", err, errtype)
-					log.Debug(msg, "error_message", err.Error(), "error_type", errtype)
+					msg := fmt.Sprintf("lockmon: err: %s (%s)", err, errtype)
+					log.Warn(msg, "error_message", err.Error(), "error_type", errtype)
 				}
 
 				// if there is an error getting blocking, kill the whole thing and return
