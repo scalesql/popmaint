@@ -147,7 +147,7 @@ SQL Server Agent Job
 Notes
 -----------------------------------------------------------------
 * SQL Server has a race condition bug that occasionally generates an error 976 while querying `sys.dm_exec_requests` on non-readable secondaries.  This surfaces as an error when monitoring for blocking.
-    * By default, we ignore up to 10 of these errors
+    * By default, we ignore up to 20 of these errors
     * The `ignore_error_976` plan setting can be used to ignore them completely
     * It will still log a count of these errors at the DEBUG level 
 

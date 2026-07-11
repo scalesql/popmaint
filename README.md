@@ -48,9 +48,9 @@ Releases
 ### 0.41 (July 2026) 
 * Add an `xid()` function to add [xid](https://github.com/rs/xid) value to logging
 * Handle SQL Server 976 errors. See https://github.com/scalesql/popmaint/issues/7.  This is a bug in SQL Server we are coding around.
-    * By default, ignore up to 10 Error 976s in the monitoring thread
+    * By default, ignore up to 20 Error 976s in the monitoring thread
     * Log each 976 error at the DEBUG level
-    * Log a count of total polls and 976 errors at the DEBUG level
+    * Log a count of total polls and polls with 976 errors at the DEBUG level
     * Add a plan setting `ignore_error_976` to ignore 976 errors
 * Improve error handling on command-line flags
 * Improve TOML parsing
