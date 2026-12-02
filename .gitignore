@@ -34,7 +34,7 @@ go.work.sum
 *.json
 *.toml
 *.cmd
-*.ps1
+# *.ps1
 popmaint_panic_*.txt
 
 .env

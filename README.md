@@ -45,7 +45,7 @@ Getting Started
 
 Releases
 --------------------------------------------------------------------
-### 0.41 (July 2026) 
+### 0.41 (December 2026) 
 * Add an `xid()` function to add [xid](https://github.com/rs/xid) value to logging
 * Handle SQL Server 976 errors. See https://github.com/scalesql/popmaint/issues/7.  This is a bug in SQL Server we are coding around.
     * By default, ignore up to 20 Error 976s in the monitoring thread
@@ -54,6 +54,7 @@ Releases
     * Add a plan setting `ignore_error_976` to ignore 976 errors
 * Improve error handling on command-line flags
 * Improve TOML parsing
+* The binary is signed
 
 ### 0.40 (March 2026)
 * Rename `pct` to `percent` in TOML files
